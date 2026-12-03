@@ -58,7 +58,7 @@
   .searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);}
 
   /* ===== 卡片网格 ===== */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start;}
   .card{
     background:var(--card);border:1px solid var(--line);border-radius:10px;
     padding:18px;display:flex;flex-direction:column;gap:12px;
@@ -87,6 +87,48 @@
     padding:8px 14px;border-radius:8px;min-height:38px;
   }
   .src a:hover{background:var(--accent-soft);border-color:var(--accent);}
+
+  /* ===== 设备明细（可展开） ===== */
+  .exp-btn{
+    display:inline-flex;align-items:center;gap:7px;align-self:flex-start;
+    border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--accent);
+    cursor:pointer;font-family:inherit;line-height:1.2;
+  }
+  .exp-btn:hover{background:var(--accent-soft);border-color:var(--accent);}
+  .exp-btn .chev{transition:transform .2s ease;flex:0 0 auto;}
+  .card.open .exp-btn .chev{transform:rotate(180deg);}
+  .exp-btn .exp-count{
+    font-weight:600;font-size:11px;color:var(--muted);
+    background:var(--bg);border-radius:999px;padding:1px 6px;
+  }
+  .detail-body{display:none;margin-top:9px;}
+  .card.open .detail-body{display:block;}
+  .detail-box{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fbfcfd;}
+  .dhead,.drow{
+    display:grid;grid-template-columns:minmax(0,1fr) 58px 54px 44px 18px;
+    gap:5px;align-items:center;padding:5px 9px;
+  }
+  .dhead{
+    color:var(--muted);background:#f1f4f8;border-bottom:1px solid var(--line);
+    font-size:10px;letter-spacing:.5px;
+  }
+  .drow{border-bottom:1px solid #eef2f6;font-size:11px;}
+  .drow:last-child{border-bottom:0;}
+  .drow:hover{background:#f6faf9;}
+  .dn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dp{color:var(--accent);font-family:"Cascadia Code",Consolas,"Courier New",monospace;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dk{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:10.5px;}
+  .dlab{
+    font-size:9.5px;color:var(--slate);background:var(--slate-bg);border-radius:4px;
+    padding:1px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .ddl{color:var(--accent);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;opacity:.75;}
+  .ddl:hover{opacity:1;}
+  .detail-scroll{max-height:216px;overflow-y:auto;overflow-x:hidden;}
+  .detail-scroll::-webkit-scrollbar{width:6px;}
+  .detail-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px;}
+  .detail-foot{margin:0;padding:7px 9px;border-top:1px solid var(--line);background:#fff;font-size:10.5px;color:var(--muted);line-height:1.5;}
 
   .empty{display:none;text-align:center;color:var(--muted);padding:60px 0;font-size:15px;}
 
@@ -136,7 +178,7 @@
   <div class="empty" id="empty">没有符合条件的数据集，换个关键词或筛选试试。</div>
 
   <footer>
-    核实口径：“是否含 pcap / 标签定义 / 真实或模拟”均来自数据集页面写明的文字；“适不适合”为基于课题的分析。标注“待确认”的为页面未写明或文件需登录、未能亲眼验证。数据核实日期：2026-11-16。
+    核实口径：“是否含 pcap / 标签定义 / 真实或模拟”均来自数据集页面写明的文字；“适不适合”为基于课题的分析。标注“待确认”的为页面未写明或文件需登录、未能亲眼验证。卡片信息核实 2026-11-16，本地文件复核 2026-12-02（设备文件夹、pcap 逐包统计）。
   </footer>
 </div>
 
@@ -147,26 +189,42 @@
    pcap:   有 / 无 / 待验证
    ========================================================= */
 const RAW_DATA = [
+  {name:"UNSW-IoTraffic", status:"main", pcap:"有",
+   label:"设备名（一台设备一份 pcap，文件名带 MAC）",
+   devices:"27 台真实设备、约 10 类：摄像头、音箱、门铃、开关、传感器等",
+   sep:"一台设备一份 pcap，文件名自带 MAC（如 AmazonEcho_44650d56ccd3），不用拆",
+   note:"课题主线数据集：27 台设备各一份 pcap，覆盖 setup / idle / 交互共 203 天，官方 95.5M 包、4.9M 流，全为正常流量。",
+   url:"https://iotanalytics.unsw.edu.au/unsw-iotraffic.html"},
   {name:"CIC IoT Dataset 2022", status:"main", pcap:"有",
    label:"设备标签（Device List.xlsx）",
    devices:"40 类设备：摄像头、音箱、灯泡、门锁等",
-   note:"1-Power 为单设备隔离抓包、按设备分文件夹，已亲眼确认，最可靠，当前主力。",
+   sep:"按设备文件夹，1-Power 下每台一个目录，不用拆 MAC",
+   note:"1-Power 为单设备隔离抓包、按设备分文件夹,但是每个设备只有3个pcap包,当前主力。",
    url:"https://www.unb.ca/cic/datasets/iotdataset-2022.html"},
   {name:"Edge-IIoTset", status:"main", pcap:"有",
    label:"传感器类别 + 攻击标签",
    devices:"10 类传感器（含 Modbus/MQTT，工控方向）",
+   sep:"按传感器目录 + 同名 csv，不用拆 MAC",
    note:"正常流量按 10 类传感器各自分包，Kaggle 免费镜像，补工控方向。",
    url:"https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot"},
   {name:"Aposemat IoT-23", status:"supplement", pcap:"有",
    label:"行为标签（Benign/C&C/DDoS），设备名取自文件名",
    devices:"3 个良性设备：HUE 灯、Echo 音箱、Somfy 门锁",
+   sep:"按设备目录 + 文件名区分，不用拆 MAC",
    note:"23 场景中 20 个恶意场景跳过，仅 3 个良性真实设备可用。",
    url:"https://www.stratosphereips.org/datasets-iot23"},
   {name:"IoT Network Intrusion Dataset", status:"supplement", pcap:"有",
-   label:"攻击类型；设备需用 MAC/IP 自行映射",
+   label:"攻击类型；设备靠 IP/MAC 映射（xlsx 里的 Wireshark 规则）",
    devices:"2 台：EZVIZ 摄像头、NUGU 音箱",
-   note:"42 个 pcap 已核实，仅 benign-dec.pcap 正常流量有用，且两设备混合。",
+   sep:"两台混在同一 pcap，必须按 IP/MAC 拆：EZVIZ=192.168.0.13（bc:1c:81:4b:ae:ba），NUGU=192.168.0.24（04:32:f4:45:17:b3）",
+   note:"42 个 pcap 已核实，只有 benign-dec.pcap 是正常流量；已按 IP/MAC 把两台设备拆开计数。",
    url:"https://ocslab.hksecurity.net/Datasets/iot-network-intrusion-dataset"},
+  {name:"IoT Sentinel (ICDCS 2017)", status:"supplement", pcap:"有",
+   label:"设备类型（每台一个文件夹，_iotdevice-mac.txt 给 MAC）",
+   devices:"31 台 / 27 类：相机、插座、开关、灯桥、传感器、网关、秤",
+   sep:"按设备文件夹分，标签来自目录名；_iotdevice-mac.txt 里的 MAC 要注意两处重复：D-LinkDoorSensor 与 D-LinkHomeHub 都是 1c:5f:2b:aa:fd:4e，HueBridge 与 HueSwitch 都是 00:17:88:24:76:ff",
+   note:"ICDCS 2017《IoT Sentinel》官方抓包：每条 pcap 是一次设备 setup，纯 pcap、按设备分文件夹。只有配网阶段，做 early-stage 对照，不当主力。",
+   url:"https://github.com/andypitcher/IoT_Sentinel"},
   {name:"Dataset of legitimate IoT data (VARIoT)", status:"pending", pcap:"待验证",
    label:"页面写明设备类型丰富（待核实）",
    devices:"语音助手、摄像头、打印机、灯泡、传感器",
@@ -239,13 +297,226 @@ const RAW_DATA = [
    url:"https://www.kaggle.com/datasets/mkthenaturelover/about-iotinternet-of-things"}
 ];
 
+/* =========================================================
+   主力数据集的内部结构（点箭头展开）
+   rows 每行：[设备/品牌, 协议, 包数, 标签, 流条数(可省)]
+   ========================================================= */
+const DETAIL_DATA = {
+  "UNSW-IoTraffic": {
+    label: "设备明细",
+    unit: "台",
+    link: "https://iotanalytics.unsw.edu.au/unsw-iotraffic.html",
+    linkTip: "UNSW 官方下载页",
+    foot: "包数为本地 27 个 pcap 逐包统计，合计 95,543,406（与官方 95.5M 一致）；流条数取 flows.csv；协议只算 TCP/UDP 流占比，取前两位。",
+    rows: [
+      ["Nest Dropcam","UDP",23497598,"摄像头",2108],
+      ["Canary Camera","TCP",6131097,"摄像头",6598],
+      ["Samsung Camera","TCP/UDP",5880402,"摄像头",379921],
+      ["Netatmo Welcome","UDP/TCP",4967010,"摄像头",315974],
+      ["Belkin Camera","TCP/UDP",663382,"摄像头",65169],
+      ["TP-Link Camera","UDP",435198,"摄像头",48007],
+      ["Amazon Echo","UDP",4666750,"音箱",245784],
+      ["iHome Speaker","TCP",1635400,"音箱",60352],
+      ["Triby Speaker","TCP/UDP",943513,"音箱",51650],
+      ["August Doorbell","TCP/UDP",20040732,"门铃",1132276],
+      ["Ring Doorbell","UDP",39107,"门铃",1105],
+      ["Wemo Switch","TCP",4273643,"开关",490562],
+      ["TP-Link Plug","TCP",79773,"插座",12816],
+      ["Wemo Motion","TCP/UDP",5921154,"传感器",680235],
+      ["Withings Sleep","UDP/TCP",2097512,"睡眠垫",41223],
+      ["Netatmo Weather","UDP/TCP",1542257,"气象站",78879],
+      ["Awair Air","UDP",906079,"空气质量",4406],
+      ["Nest Protect","UDP",702949,"烟感",256956],
+      ["Withings Baby","UDP/TCP",685844,"婴儿监视",11241],
+      ["Withings Scale","UDP/TCP",46605,"体重秤",1530],
+      ["BlipCare BP","UDP/TCP",620,"血压计",54],
+      ["SmartThings Hub","UDP",3324934,"网关",42912],
+      ["Philips Hue","UDP/TCP",3975530,"灯泡",302097],
+      ["HP Printer","UDP/TCP",1629171,"打印机",594646],
+      ["LIFX Bulb","UDP",1368191,"灯泡",102032],
+      ["PixStar Frame","UDP",83832,"相框",15358],
+      ["Hello Barbie","TCP/UDP",5123,"玩具",150]
+    ]
+  },
+  "CIC IoT Dataset 2022": {
+    label: "1-Power 设备明细",
+    unit: "台",
+    link: "http://cicresearch.ca/IOTDataset/CIC_IOT_Dataset2022/",
+    linkTip: "CIC 官方下载表单（整包）",
+    foot: "包数为本地 1-Power_总表.csv 汇总值（仅含 ≥5 包的流）；Luohe Camera 有设备目录、总表无流记录，包数记 —。CIC 无单设备直链，下载统一走官方表单。",
+    rows: [
+      ["Amazon Echo Dot 1","TLS/HTTP",1766,"音箱",57],
+      ["Amazon Echo Dot 2","TLS/HTTP",1671,"音箱",52],
+      ["Amazon Echo Spot","TLS/HTTP",9292,"音箱",207],
+      ["Amazon Echo Studio","TLS/HTTP",406381,"音箱",122],
+      ["Google Nest Mini","TLS/HTTP",4079,"音箱",78],
+      ["Sonos One Speaker","TCP/TLS",1184,"音箱",44],
+      ["Amcrest","TLS/TCP",340,"摄像头",17],
+      ["Arlo Basestation Camera","TLS/HTTP",1148,"摄像头",51],
+      ["ArloQ Camera","TLS",1059,"摄像头",40],
+      ["Borun Camera","TCP/HTTP",393,"摄像头",43],
+      ["DLink Camera","TLS/HTTP",349,"摄像头",14],
+      ["HeimVision Camera","TLS/HTTP",453,"摄像头",9],
+      ["Home Eye Camera","HTTP",2058,"摄像头",16],
+      ["Luohe Camera","—",0,"摄像头",0],
+      ["Nest Camera","TLS/TCP",5543,"摄像头",12],
+      ["Netatmo Camera","TLS/TCP",2706,"摄像头",106],
+      ["SimCam","HTTP/TCP",414,"摄像头",42],
+      ["Amazon Plug","TLS",460,"插座",10],
+      ["Atomi Coffee Maker","TLS/TCP",325,"咖啡机",16],
+      ["Eufy Homebase","TLS/HTTP",705,"网关",32],
+      ["Globe Lamp","TLS/TCP",242,"灯泡",13],
+      ["Gosund Plug - Center","TLS/TCP",244,"插座",13],
+      ["Gosund Plug - Lower","TLS/TCP",240,"插座",12],
+      ["Gosund Plug - Red","TLS/TCP",242,"插座",12],
+      ["Gosund Plug - Roomba","TLS/TCP",301,"插座",16],
+      ["Gosund Plug - Silver","TLS/TCP",242,"插座",12],
+      ["Gosund Plug - Smart Board","TLS/TCP",299,"插座",15],
+      ["Gosund Plug - Upper","TLS/TCP",242,"插座",12],
+      ["HeimVision Lamp","TLS/TCP",390,"灯泡",17],
+      ["Philips Hue Bridge","HTTP/TLS",1373,"网关",108],
+      ["Ring Basestation","TLS/HTTP",2095,"网关",67],
+      ["Roomba Vacuum","TLS",530,"扫地机",12],
+      ["Smart Board","TLS/HTTP",1530,"面板",49],
+      ["Tekin Plug 1","TLS/TCP",314,"插座",15],
+      ["Tekin Plug 2","TLS/TCP",304,"插座",15],
+      ["Yutron Plug 1","TLS/TCP",309,"插座",16],
+      ["Yutron Plug 2","TLS/TCP",309,"插座",15],
+      ["DLink Water Sensor","TLS",150,"水浸",3],
+      ["LG TV","TLS/TCP",2540,"电视",127],
+      ["Netatmo Weather Station","TCP",121,"气象站",3]
+    ]
+  },
+  "Edge-IIoTset": {
+    label: "传感器明细",
+    unit: "类",
+    link: "https://www.kaggle.com/datasets/mohamedamineferrag/edgeiiotset-cyber-security-dataset-of-iot-iiot",
+    linkTip: "Kaggle 镜像（整包）",
+    foot: "包数按各传感器 .csv 行数统计（每行一包）；协议按端口统计，Modbus 走 502。",
+    rows: [
+      ["Distance","MQTT",1143541,"距离"],
+      ["Flame_Sensor","MQTT",1070197,"火焰"],
+      ["Heart_Rate","MQTT",165320,"心率"],
+      ["IR_Receiver","MQTT",1307779,"红外"],
+      ["Modbus","Modbus",159503,"工控"],
+      ["phValue","MQTT",746909,"pH"],
+      ["Soil_Moisture","MQTT",1192778,"土壤"],
+      ["Sound_Sensor","MQTT",1512884,"声音"],
+      ["Temperature_and_Humidity","MQTT",1615723,"温湿度"],
+      ["Water_Level","MQTT",2295289,"水位"]
+    ]
+  },
+  "Aposemat IoT-23": {
+    label: "设备明细",
+    unit: "台",
+    link: "https://www.stratosphereips.org/datasets-iot23",
+    linkTip: "IoT-23 数据集页",
+    foot: "包数为本地 pcap 逐包统计：Echo 398,313；Somfy 6 个 pcap 合计 553,043；Hue 21,664。协议按端口统计，Hue 的 SSDP 是局域网发现流量。只有 3 台良性设备，20 个恶意场景没纳入。",
+    rows: [
+      ["Amazon Echo","TLS/HTTP",398313,"音箱"],
+      ["Somfy Door Lock","TLS",553043,"门锁"],
+      ["Philips Hue","SSDP/TLS",21664,"灯泡"]
+    ]
+  },
+  "IoT Network Intrusion Dataset": {
+    label: "设备明细",
+    unit: "台",
+    link: "https://ocslab.hksecurity.net/Datasets/iot-network-intrusion-dataset",
+    linkTip: "数据集页面",
+    foot: "benign-dec.pcap 共 137,396 包。xlsx 的 Wireshark 规则写明 EZVIZ 是 192.168.0.13（bc:1c:81:4b:ae:ba）、NUGU 是 192.168.0.24（04:32:f4:45:17:b3），按 IP 双向统计得 120,299 / 7,780。另有 192.168.0.16（48:4b:aa:2c:d8:f9）37,632 包也出现在 EZVIZ 的 MITM 名单里，归属不明，未计入。",
+    rows: [
+      ["EZVIZ Camera","TCP",120299,"摄像头"],
+      ["NUGU Speaker","TLS",7780,"音箱"]
+    ]
+  },
+  "IoT Sentinel (ICDCS 2017)": {
+    label: "31 台设备明细",
+    unit: "台",
+    link: "https://github.com/andypitcher/IoT_Sentinel",
+    linkTip: "GitHub 仓库（含 captures 目录）",
+    foot: "31 台设备共 550 个 pcap、193,421 包，逐包统计；每台 5–20 次 setup 不等。协议按端口统计，DHCP/mDNS/SSDP 属配网发现流量，不是业务流量。",
+    rows: [
+      ["Aria","HTTP",962,"体重秤"],
+      ["D-LinkCam","mDNS/SSDP",7474,"相机"],
+      ["D-LinkDayCam","mDNS",1235,"相机"],
+      ["D-LinkDoorSensor","TLS",3796,"门磁"],
+      ["D-LinkHomeHub","HTTP/TLS",15878,"网关"],
+      ["D-LinkSensor","HTTP/TLS",12691,"传感器"],
+      ["D-LinkSiren","HTTP/TLS",11813,"警笛"],
+      ["D-LinkSwitch","HTTP/TLS",12950,"开关"],
+      ["D-LinkWaterSensor","HTTP/TLS",12098,"水浸"],
+      ["EdimaxCam1","SSDP",525,"相机"],
+      ["EdimaxCam2","SSDP",371,"相机"],
+      ["EdimaxPlug1101W","TCP/UDP",1776,"插座"],
+      ["EdimaxPlug2101W","TCP/UDP",1657,"插座"],
+      ["EdnetCam1","DHCP",241,"相机"],
+      ["EdnetCam2","DHCP",212,"相机"],
+      ["EdnetGateway","TCP/UDP",1425,"网关"],
+      ["HomeMaticPlug","TCP",1081,"插座"],
+      ["HueBridge","HTTP",26964,"灯桥"],
+      ["HueSwitch","HTTP",38995,"开关"],
+      ["Lightify","HTTP",7421,"灯泡"],
+      ["MAXGateway","TCP/UDP",1175,"网关"],
+      ["SmarterCoffee","DHCP",242,"咖啡机"],
+      ["TP-LinkPlugHS100","TCP/UDP",1352,"插座"],
+      ["TP-LinkPlugHS110","TCP/UDP",1229,"插座"],
+      ["WeMoInsightSwitch","TLS",6871,"开关"],
+      ["WeMoInsightSwitch2","TLS",2901,"开关"],
+      ["WeMoLink","TLS",10998,"灯桥"],
+      ["WeMoSwitch","TLS",6037,"开关"],
+      ["WeMoSwitch2","TLS",1441,"开关"],
+      ["Withings","HTTP",1382,"体重秤"],
+      ["iKettle2","DHCP",228,"水壶"]
+    ]
+  }
+};
+
 const STATUS_TEXT = {main:"主力", supplement:"补充", pending:"待确认", excluded:"已排除"};
-const state = {filter:"all", keyword:""};
+const state = {filter:"all", keyword:"", open:new Set()};
 
 function pcapClass(p){
   if(p==="有") return "p-yes";
   if(p==="待验证") return "p-maybe";
   return "p-no";
+}
+
+function fmtNum(n){
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function detailHTML(d){
+  const det = DETAIL_DATA[d.name];
+  if(!det) return "";
+  const isOpen = state.open.has(d.name);
+  const rows = det.rows.map(function(r){
+    const flows = typeof r[4]==="number" ? r[4] : 0;
+    const href = (typeof r[5]==="string" && r[5]) ? r[5] : det.link;
+    const own = href!==det.link;
+    const tip = (flows ? flows+" 条流" : "") + (own ? (flows?" · ":"")+"单独链接" : "");
+    return '<div class="drow">'+
+      '<span class="dn" title="'+r[0]+'">'+r[0]+'</span>'+
+      '<span class="dp" title="'+r[1]+'">'+r[1]+'</span>'+
+      '<span class="dk" title="'+tip+'">'+(r[2]?fmtNum(r[2]):"—")+'</span>'+
+      '<span class="dlab" title="'+r[3]+'">'+r[3]+'</span>'+
+      '<a class="ddl" href="'+href+'" target="_blank" rel="noopener" title="'+(own?"该设备单独链接":det.linkTip)+'">'+
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'+
+      '</a>'+
+    '</div>';
+  }).join("");
+  return '<div class="detail">'+
+    '<button class="exp-btn" type="button" data-ds="'+d.name+'" aria-expanded="'+(isOpen?'true':'false')+'">'+
+      '<svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>'+
+      '<span class="exp-label">'+(isOpen?'收起 '+det.label:det.label)+'</span>'+
+      '<span class="exp-count">'+det.rows.length+' '+det.unit+'</span>'+
+    '</button>'+
+    '<div class="detail-body">'+
+      '<div class="detail-box">'+
+        '<div class="dhead"><span>设备</span><span>协议</span><span class="dk">包数</span><span>标签</span><span></span></div>'+
+        '<div class="detail-scroll">'+rows+'</div>'+
+        '<p class="detail-foot">'+det.foot+'</p>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
 }
 
 function render(){
@@ -258,8 +529,10 @@ function render(){
 
   const grid = document.getElementById("grid");
   grid.innerHTML = list.map(function(d){
+    const hasDetail = !!DETAIL_DATA[d.name];
+    const isOpen = hasDetail && state.open.has(d.name);
     return ''+
-    '<article class="card">'+
+    '<article class="card'+(isOpen?' open':'')+'">'+
       '<div class="card-top">'+
         '<span class="badge b-'+d.status+'">'+STATUS_TEXT[d.status]+'</span>'+
         '<span class="pcap-tag '+pcapClass(d.pcap)+'">pcap：'+d.pcap+'</span>'+
@@ -268,8 +541,10 @@ function render(){
       '<div class="fields">'+
         '<div class="field"><span class="k">标签</span><span class="v">'+d.label+'</span></div>'+
         '<div class="field"><span class="k">设备类型</span><span class="v">'+d.devices+'</span></div>'+
+        (d.sep ? '<div class="field"><span class="k">分离方式</span><span class="v">'+d.sep+'</span></div>' : '')+
       '</div>'+
       '<p class="note">'+d.note+'</p>'+
+      detailHTML(d)+
       '<div class="src"><a href="'+d.url+'" target="_blank" rel="noopener">'+
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>'+
         '打开数据源</a></div>'+
@@ -300,6 +575,20 @@ document.getElementById("filters").addEventListener("click", function(e){
 document.getElementById("search").addEventListener("input", function(e){
   state.keyword = e.target.value;
   render();
+});
+
+document.getElementById("grid").addEventListener("click", function(e){
+  const btn = e.target.closest(".exp-btn");
+  if(!btn) return;
+  const name = btn.getAttribute("data-ds");
+  const det = DETAIL_DATA[name];
+  const card = btn.closest(".card");
+  const willOpen = !state.open.has(name);
+  if(willOpen) state.open.add(name); else state.open.delete(name);
+  card.classList.toggle("open", willOpen);
+  btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  const lbl = btn.querySelector(".exp-label");
+  if(lbl) lbl.textContent = willOpen ? "收起 "+det.label : det.label;
 });
 
 renderStats();
